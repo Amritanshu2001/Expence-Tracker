@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Expense Tracker — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar topbar-glass">
+  <div class="logo">💰 <div class="brand-wrap"><div class="brand">Expense Tracker</div><div class="small-welcome">Welcome, <strong id="username">You</strong></div></div></div>
+
+  <nav class="nav-links">
+    <a href="index.html" class="active">Dashboard</a>
+    <a href="add.html">Add Expense</a>
+    <a href="report.html">Reports</a>
+    <button class="settings-btn" id="open-settings">⚙️</button>
+  </nav>
+</header>
+  <main class="container">
+    <section class="hero">
+      <h1>Welcome to the Expense Tracker Dashboard</h1>
+    </section>
+
+    <section class="widgets">
+      <div class="card stat">
+        <div class="title">Total Expenses</div>
+        <div class="value" id="total-expenses">₹0</div>
+        <div class="muted">Last 30 days</div>
+      </div>
+
+      <div class="card stat">
+        <div class="title">Budget Remaining</div>
+        <div class="value" id="budget-remaining">₹0</div>
+        <div class="muted">Monthly budget</div>
+      </div>
+
+      <div class="card stat">
+        <div class="title">Top Category</div>
+        <div class="value" id="top-category">—</div>
+        <div class="muted">By spending</div>
+      </div>
+
+      <div class="card actions">
+        <button class="btn" onclick="location.href='add.html'">+ Add expense</button>
+        <button class="btn ghost" onclick="location.href='report.html'">View reports</button>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <div class="card table-card">
+        <h3>Recent expenses</h3>
+        <table id="table-main">
+          <thead>
+            <tr><th>Date</th><th>Category</th><th>Description</th><th class="right">Amount</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card summary-card">
+        <h3>Spending summary</h3>
+        <div id="summary-list"></div>
+      </div>
+    </section>
+
+    
+  </main>
+
+ 
+  <div class="modal-backdrop" id="settings-modal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h3 id="settings-title">Settings</h3>
+
+      <div class="row">
+        <label for="settings-username">Username</label>
+        <input id="settings-username" type="text" placeholder="Enter display name" />
+      </div>
+
+      <div class="row">
+        <label for="settings-budget">Monthly Budget (₹)</label>
+        <input id="settings-budget" type="number" min="0" />
+      </div>
+
+      <div class="actions">
+        <button class="btn cancel" id="settings-cancel">Cancel</button>
+        <button class="btn save" id="settings-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+
+
+ 
+    function refreshUsernameDisplay(){
+      const name = ExpenseApp.getUsername();
+      document.getElementById('username').textContent = name;
+    }
+
+    function renderDashboard(){
+      const expenses = ExpenseApp.loadExpenses().slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
+      
+      
+      const tbody = document.querySelector('#table-main tbody');
+      tbody.innerHTML = '';
+      expenses.slice(0,8).forEach(e=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${e.date}</td><td>${e.category || ''}</td><td>${e.desc || ''}</td><td class="right">${ExpenseApp.formatCurrency(e.amount)}</td>`;
+        tbody.appendChild(tr);
+      });
+
+     
+      const stats = ExpenseApp.computeStats(expenses);
+      document.getElementById('total-expenses').textContent = ExpenseApp.formatCurrency(stats.total);
+
+      const monthlyBudget = ExpenseApp.getMonthlyBudget();
+      const remaining = monthlyBudget - stats.total;
+      document.getElementById('budget-remaining').textContent = ExpenseApp.formatCurrency(Math.max(0, remaining));
+      document.getElementById('top-category').textContent = stats.topCategory || '—';
+
+      
+      const summaryList = document.getElementById('summary-list');
+      summaryList.innerHTML = '';
+      for (const cat in stats.byCat) {
+        const div = document.createElement('div');
+        div.className = 'summary-item';
+        div.innerHTML = `<div>${cat}</div><div>${ExpenseApp.formatCurrency(stats.byCat[cat])}</div>`;
+        summaryList.appendChild(div);
+      }
+    }
+
+    
+    const modal = document.getElementById('settings-modal');
+    const openBtn = document.getElementById('open-settings');
+    const saveBtn = document.getElementById('settings-save');
+    const cancelBtn = document.getElementById('settings-cancel');
+    const inputName = document.getElementById('settings-username');
+    const inputBudget = document.getElementById('settings-budget');
+
+    function openSettings(){
+      inputName.value = ExpenseApp.getUsername();
+      inputBudget.value = ExpenseApp.getMonthlyBudget();
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden', 'false');
+    }
+    function closeSettings(){ modal.style.display = 'none'; modal.setAttribute('aria-hidden', 'true'); }
+
+    openBtn.addEventListener('click', openSettings);
+    cancelBtn.addEventListener('click', closeSettings);
+
+    saveBtn.addEventListener('click', ()=>{
+      const name = inputName.value.trim() || 'friend';
+      const budget = Number(inputBudget.value) || 0;
+      ExpenseApp.setUsername(name);
+      ExpenseApp.setMonthlyBudget(budget);
+      
+      refreshUsernameDisplay();
+      renderDashboard();
+      closeSettings();
+    });
+
+     
+    refreshUsernameDisplay();
+    renderDashboard();
+ 
+    window.addEventListener('storage', (e)=>{
+      if(e.key === ExpenseApp.STORAGE_KEY || e.key === 'expenses_last_update') renderDashboard();
+      if(e.key === 'username_last_update' || e.key === 'username') refreshUsernameDisplay();
+      if(e.key === 'budget_last_update' || e.key === 'monthlyBudget') renderDashboard();
+    });
+  </script>
+</body>
+</html>

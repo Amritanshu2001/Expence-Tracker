@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Add Expense</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="logo">💰 <strong>Expense Tracker</strong></div>
+      <nav>
+        <a href="index.html">Dashboard</a>
+        <a href="add.html" class="active">Add Expense</a>
+        <a href="report.html">Reports</a>
+        <button class="settings-btn" id="open-settings" title="Settings">
+          ⚙️ Settings
+        </button>
+      </nav>
+    </header>
+
+    <main class="container">
+      <div class="card form-card">
+        <h2 style="text-align: center; margin: 0 0 16px">
+          ➕ Record New Expense
+        </h2>
+
+        <div class="form-row">
+          <label for="amount">Amount</label>
+          <input id="amount" type="number" min="0" step="0.01" value="0" />
+        </div>
+
+        <div class="form-row">
+          <label for="mode">Payment Mode</label>
+          <select id="mode">
+            <option value="">-- Select Mode --</option>
+            <option>Cash</option>
+            <option>UPI</option>
+            <option>Card</option>
+            <option>Netbanking</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="category">Category</label>
+          <input
+            id="category"
+            type="text"
+            placeholder="e.g., Groceries, Rent, Travel"
+          />
+        </div>
+
+        <div class="form-row">
+          <label for="date">Date</label>
+          <input id="date" type="date" />
+        </div>
+
+        <button id="save-btn" class="btn-success">Save Expense</button>
+        <a class="link-muted" href="index.html">← Go back to Dashboard</a>
+      </div>
+    </main>
+
+    <!-- Settings modal -->
+    <div class="modal-backdrop" id="settings-modal" aria-hidden="true">
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-title"
+      >
+        <h3 id="settings-title">Settings</h3>
+
+        <div class="row">
+          <label for="settings-username">Username</label>
+          <input
+            id="settings-username"
+            type="text"
+            placeholder="Enter display name"
+          />
+        </div>
+
+        <div class="row">
+          <label for="settings-budget">Monthly Budget (₹)</label>
+          <input id="settings-budget" type="number" min="0" />
+        </div>
+
+        <div class="actions">
+          <button class="btn cancel" id="settings-cancel">Cancel</button>
+          <button class="btn save" id="settings-save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+      // default date = today
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("date").value = today;
+
+      document.getElementById("save-btn").addEventListener("click", () => {
+        const amount = Number(document.getElementById("amount").value || 0);
+        const mode = document.getElementById("mode").value;
+        const category =
+          document.getElementById("category").value.trim() || "Misc";
+        const date = document.getElementById("date").value || today;
+
+        if (!amount || amount <= 0) {
+          alert("Please enter a valid amount.");
+          return;
+        }
+
+        const expenses = ExpenseApp.loadExpenses();
+        const newItem = {
+          id: Date.now(),
+          date,
+          category,
+          mode,
+          amount: Number(amount),
+        };
+        expenses.push(newItem);
+        ExpenseApp.saveExpenses(expenses);
+
+        location.href = "index.html";
+      });
+
+      const modal = document.getElementById("settings-modal");
+      const openBtn = document.getElementById("open-settings");
+      const saveBtn = document.getElementById("settings-save");
+      const cancelBtn = document.getElementById("settings-cancel");
+      const inputName = document.getElementById("settings-username");
+      const inputBudget = document.getElementById("settings-budget");
+
+      function openSettings() {
+        inputName.value = ExpenseApp.getUsername();
+        inputBudget.value = ExpenseApp.getMonthlyBudget();
+        modal.style.display = "flex";
+        modal.setAttribute("aria-hidden", "false");
+      }
+      function closeSettings() {
+        modal.style.display = "none";
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      openBtn.addEventListener("click", openSettings);
+      cancelBtn.addEventListener("click", closeSettings);
+
+      saveBtn.addEventListener("click", () => {
+        const name = inputName.value.trim() || "friend";
+        const budget = Number(inputBudget.value) || 0;
+        ExpenseApp.setUsername(name);
+        ExpenseApp.setMonthlyBudget(budget);
+        closeSettings();
+
+        alert("Settings saved.");
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === "username_last_update" || e.key === "monthlyBudget") {
+        }
+      });
+    </script>
+  </body>
+</html>
