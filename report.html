@@ -17,7 +17,6 @@
     </nav>
   </header>
 
-
   <main class="container">
     <h2>Expense Report</h2>
     <div class="card">
@@ -42,11 +41,18 @@
       </table>
     </div>
 
-    <button style="margin-top:16px" onclick="location.href='index.html'" class="btn ghost">← Back to Dashboard</button>
+    
+    <div style="margin-top:16px; display:flex; gap:8px; align-items:center;">
+     
+      <button id="delete-all" class="btn" title="Delete all expenses">🗑️ Delete All</button>
+
+      
+      <button onclick="location.href='index.html'" class="btn ghost">← Back to Dashboard</button>
+    </div>
   </main>
 
-  <!-- Settings modal -->
-  <div class="modal-backdrop" id="settings-modal" aria-hidden="true">
+  
+  <div class="modal-backdrop" id="settings-modal" aria-hidden="true" style="display:none;">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <h3 id="settings-title">Settings</h3>
 
@@ -69,17 +75,16 @@
 
   <script src="app.js"></script>
   <script>
+   
     function renderReport(){
       const t = document.querySelector('#report-table tbody');
-      const expenses = ExpenseApp.loadExpenses().slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
+      const expenses = (ExpenseApp.loadExpenses() || []).slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
       t.innerHTML = '';
       expenses.forEach(e=>{
         const tr = document.createElement('tr');
-        
-
         tr.innerHTML = `
-          <td>${e.date}</td>
-          <td>${e.category}</td>
+          <td>${e.date || ''}</td>
+          <td>${e.category || ''}</td>
           <td>${e.mode || ''}</td>
           <td class="right">${ExpenseApp.formatCurrency(e.amount)}</td>
           <td class="delete-cell">
@@ -90,6 +95,19 @@
       });
       const total = expenses.reduce((s,x)=>s + Number(x.amount||0), 0);
       document.getElementById('report-total').textContent = ExpenseApp.formatCurrency(total);
+
+     
+      updateDeleteAllState(expenses);
+    }
+
+    
+    function updateDeleteAllState(expenses){
+      const btn = document.getElementById('delete-all');
+      if(!btn) return;
+      const has = (expenses && expenses.length > 0);
+      btn.disabled = !has;
+      btn.style.opacity = has ? '1' : '0.6';
+      btn.title = has ? 'Delete all expenses' : 'No expenses to delete';
     }
 
     
@@ -98,14 +116,26 @@
       if(!btn) return;
       const id = Number(btn.getAttribute('data-id'));
       if(!confirm('Delete this expense?')) return;
-      const arr = ExpenseApp.loadExpenses().filter(x => x.id !== id);
+      const arr = (ExpenseApp.loadExpenses() || []).filter(x => x.id !== id);
       ExpenseApp.saveExpenses(arr);
+      
+      try { localStorage.setItem('expenses_last_update', Date.now()); } catch(e){}
       renderReport();
     });
 
+    
+    document.getElementById('delete-all').addEventListener('click', function(){
+      if(!confirm('Are you sure you want to DELETE ALL expenses? This cannot be undone.')) return;
+      ExpenseApp.saveExpenses([]); 
+      try { localStorage.setItem('expenses_last_update', Date.now()); } catch(e){}
+      renderReport();
+      alert('All expenses deleted.');
+    });
+
+   
     renderReport();
 
-    
+   
     const modal = document.getElementById('settings-modal');
     const openBtn = document.getElementById('open-settings');
     const saveBtn = document.getElementById('settings-save');
@@ -114,8 +144,8 @@
     const inputBudget = document.getElementById('settings-budget');
 
     function openSettings(){
-      inputName.value = ExpenseApp.getUsername();
-      inputBudget.value = ExpenseApp.getMonthlyBudget();
+      inputName.value = ExpenseApp.getUsername() || '';
+      inputBudget.value = ExpenseApp.getMonthlyBudget() || '';
       modal.style.display = 'flex';
       modal.setAttribute('aria-hidden', 'false');
     }
@@ -133,7 +163,7 @@
       alert('Settings saved.');
     });
 
-  
+    
     window.addEventListener('storage', (e)=>{
       if(e.key === 'expenses_last_update' || e.key === ExpenseApp.STORAGE_KEY) renderReport();
     });
