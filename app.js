@@ -249,7 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const warn = document.createElement("div");
     warn.id = "budget-warning";
     warn.style.display = "none";
-    warn.textContent = "⚠️ You are out of budget!";
+    warn.textContent = "⚠️ You are out of budget! Please Extend Your Budget ";
     document.body.appendChild(warn);
   }
 
